@@ -1,0 +1,15 @@
+# CFI.Workers — background worker (Binance WS ingest + PositionWatcher)
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY CFI.Domain/CFI.Domain.csproj         CFI.Domain/
+COPY CFI.Application/CFI.Application.csproj CFI.Application/
+COPY CFI.Infrastructure/CFI.Infrastructure.csproj CFI.Infrastructure/
+COPY CFI.Workers/CFI.Workers.csproj       CFI.Workers/
+RUN dotnet restore CFI.Workers/CFI.Workers.csproj
+COPY . .
+RUN dotnet publish CFI.Workers/CFI.Workers.csproj -c Release -o /app /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
+WORKDIR /app
+COPY --from=build /app .
+ENTRYPOINT ["dotnet", "CFI.Workers.dll"]

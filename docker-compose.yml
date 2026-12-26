@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cfi
+      POSTGRES_USER: cfi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cfi -d cfi"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./src
+      dockerfile: ../docker/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=cfi;Username=cfi;Password=${POSTGRES_PASSWORD}"
+      Anthropic__ApiKey: ${ANTHROPIC_API_KEY:?set it in .env}
+      LuxAlgo__WebhookSecret: ${LUXALGO_WEBHOOK_SECRET:?set it in .env}
+    ports:
+      - "127.0.0.1:5138:8080"
+
+  workers:
+    build:
+      context: ./src
+      dockerfile: ../docker/Dockerfile.workers
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=cfi;Username=cfi;Password=${POSTGRES_PASSWORD}"
+
+volumes:
+  postgres-data:

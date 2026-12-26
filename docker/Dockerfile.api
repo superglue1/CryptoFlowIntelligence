@@ -1,0 +1,17 @@
+# CFI.Api — ASP.NET (TradingView webhooks + Claude evaluator)
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+# restore by project graph (no .sln in repo)
+COPY CFI.Domain/CFI.Domain.csproj         CFI.Domain/
+COPY CFI.Application/CFI.Application.csproj CFI.Application/
+COPY CFI.Infrastructure/CFI.Infrastructure.csproj CFI.Infrastructure/
+COPY CFI.Api/CFI.Api.csproj                CFI.Api/
+RUN dotnet restore CFI.Api/CFI.Api.csproj
+COPY . .
+RUN dotnet publish CFI.Api/CFI.Api.csproj -c Release -o /app /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
+WORKDIR /app
+COPY --from=build /app .
+ENV ASPNETCORE_URLS=http://+:8080
+ENTRYPOINT ["dotnet", "CFI.Api.dll"]

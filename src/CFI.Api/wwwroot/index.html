@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFI — Crypto Flow Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        .pulse-dot {
+            display: inline-block;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: #1f2937; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+        .meta-glow { box-shadow: 0 0 12px rgba(99, 102, 241, 0.25); }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+
+<div class="max-w-7xl mx-auto p-6">
+
+    <header class="mb-6 flex items-start justify-between">
+        <div>
+            <h1 class="text-2xl font-bold flex items-center gap-3">
+                <span class="text-blue-400">CFI</span>
+                <span class="text-gray-300 font-normal text-lg">Crypto Flow Intelligence</span>
+            </h1>
+            <p class="text-gray-500 text-sm mt-1">Real-time order-flow analytics · Binance Spot + Futures</p>
+        </div>
+        <div class="text-right">
+            <div class="flex items-center gap-2 text-sm text-gray-400 justify-end">
+                <span class="pulse-dot"></span>
+                <span>Live · 5s refresh</span>
+            </div>
+            <div id="server-time" class="text-xs text-gray-500 mt-1">—</div>
+            <div class="mt-3 flex items-center gap-1 justify-end">
+                <span class="text-xs text-gray-500 mr-2">Window:</span>
+                <button data-window="1" class="window-btn px-2 py-1 text-xs bg-gray-800 hover:bg-gray-700 rounded text-gray-300">1h</button>
+                <button data-window="4" class="window-btn px-2 py-1 text-xs bg-gray-800 hover:bg-gray-700 rounded text-gray-300">4h</button>
+                <button data-window="24" class="window-btn px-2 py-1 text-xs bg-gray-800 hover:bg-gray-700 rounded text-gray-300">24h</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+            <div class="text-xs text-gray-500 uppercase tracking-wider"><span id="lbl-trades">Trades / 1h</span></div>
+            <div id="stat-trades" class="text-2xl font-bold mt-1">—</div>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+            <div class="text-xs text-gray-500 uppercase tracking-wider"><span id="lbl-events">Events / 1h</span></div>
+            <div id="stat-events" class="text-2xl font-bold mt-1">—</div>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-lg p-4">
+            <div class="text-xs text-gray-500 uppercase tracking-wider">Events / 10min</div>
+            <div id="stat-events-10" class="text-2xl font-bold mt-1">—</div>
+        </div>
+        <div class="bg-gray-900 border-2 border-indigo-700 rounded-lg p-4 meta-glow">
+            <div class="text-xs text-indigo-400 uppercase tracking-wider"><span id="lbl-signals">Smart-Money / 1h</span></div>
+            <div id="stat-signals" class="text-2xl font-bold mt-1 text-indigo-300">—</div>
+        </div>
+    </div>
+<!-- AI Market Brief -->
+    <section class="mb-6">
+        <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <h2 class="text-lg font-semibold flex items-center gap-2">
+                <span class="text-purple-400">🧠</span>
+                Market Brief
+                <span id="ai-window-lbl" class="text-xs text-gray-500 font-normal">(last 1h)</span>
+                <span class="text-xs text-gray-500 font-normal">— AI analysis of order flow</span>
+            </h2>
+            <div class="flex items-center gap-2 text-xs">
+                <button data-ai-symbol="BTCUSDT" class="ai-symbol-btn px-3 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-300">BTC</button>
+                <button data-ai-symbol="ETHUSDT" class="ai-symbol-btn px-3 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-300">ETH</button>
+                <button data-ai-symbol="SOLUSDT" class="ai-symbol-btn px-3 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-300">SOL</button>
+                <button id="ai-refresh-btn" class="px-3 py-1 bg-purple-900 hover:bg-purple-800 rounded text-purple-200" title="Force refresh (skips cache)">↻</button>
+            </div>
+        </div>
+        <div id="ai-container" class="bg-gradient-to-br from-purple-950/40 to-gray-900 border border-purple-900/60 rounded-lg p-5">
+            <div class="text-center py-4">
+                <div class="text-purple-300 text-sm mb-3">
+                    AI analysis is on-demand to save API tokens
+                </div>
+                <button id="ai-start-btn" class="px-5 py-2 bg-purple-700 hover:bg-purple-600 rounded text-white text-sm font-semibold transition-colors">
+                    🧠 Analyze BTC (last 1h)
+                </button>
+                <div class="text-xs text-gray-500 mt-2">
+                    Each analysis costs ~$0.005 · cached 5 min
+                </div>
+            </div>
+        </div>
+    </section>
+	
+    <section class="mb-6">
+        <h2 class="text-lg font-semibold mb-3 flex items-center gap-2">
+            <span class="text-amber-400">💰</span>
+            Net Flow
+            <span id="netflow-window-lbl" class="text-xs text-gray-500 font-normal">(last 1h)</span>
+            <span class="text-xs text-gray-500 font-normal">— what side moved more money</span>
+        </h2>
+        <div id="netflow-container" class="grid md:grid-cols-3 gap-3">
+            <div class="text-gray-500 text-sm col-span-3">Loading...</div>
+        </div>
+    </section>
+
+    <section class="mb-6">
+        <h2 class="text-lg font-semibold mb-3 flex items-center gap-2">
+            <span class="text-indigo-400">⚡</span>
+            Smart-Money Signals
+            <span class="text-xs text-gray-500 font-normal">— accumulation & distribution patterns</span>
+        </h2>
+        <div id="signals-container" class="space-y-3">
+            <div class="text-gray-500 text-sm bg-gray-900 border border-gray-800 rounded-lg p-4 text-center">Loading...</div>
+        </div>
+    </section>
+
+    <section class="mb-6">
+        <h2 class="text-lg font-semibold mb-3 flex items-center gap-2">
+            <span class="text-cyan-400">⇄</span>
+            Spot vs Futures Premium
+            <span class="text-xs text-gray-500 font-normal">— real "smart money" indicator</span>
+        </h2>
+        <div id="premium-container" class="grid md:grid-cols-3 gap-3">
+            <div class="text-gray-500 text-sm">Loading...</div>
+        </div>
+    </section>
+
+    <section class="mb-6">
+        <h2 class="text-lg font-semibold mb-3">Pair Pressure <span id="lbl-pair-window" class="text-gray-500 text-sm font-normal">(last 1h)</span></h2>
+        <div id="priority-pairs" class="grid md:grid-cols-3 gap-3 mb-3">
+            <div class="text-gray-500 text-sm">Loading...</div>
+        </div>
+        <details class="bg-gray-900 border border-gray-800 rounded-lg">
+            <summary class="cursor-pointer px-4 py-2 text-sm text-gray-400 hover:text-gray-200">
+                Other pairs <span id="secondary-count" class="text-xs text-gray-500"></span>
+            </summary>
+            <div id="secondary-pairs" class="grid md:grid-cols-2 gap-2 p-3 pt-0"></div>
+        </details>
+    </section>
+
+    <section>
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold">
+                Live Events
+                <span class="text-xs text-gray-500 font-normal ml-2">High/Critical ≥ $30k + meta</span>
+            </h2>
+            <div class="flex items-center gap-2 text-xs">
+                <button data-filter="all" class="filter-btn px-3 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-300">All</button>
+                <button data-filter="meta" class="filter-btn px-3 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-300">Meta only</button>
+                <button data-filter="critical" class="filter-btn px-3 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-300">Critical only</button>
+            </div>
+        </div>
+        <div id="events-container" class="space-y-1.5 max-h-[700px] overflow-y-auto scrollbar-thin pr-2">
+            <div class="text-gray-500 text-sm">Loading events...</div>
+        </div>
+    </section>
+
+    <footer class="mt-8 text-center text-xs text-gray-600">
+        CFI v0.1 · .NET 8 + PostgreSQL · WebSocket → Channel → Adaptive Thresholds → Detection
+    </footer>
+</div>
+
+<script>
+    const fmtUsd = (v) => {
+        if (v == null) return '—';
+        const n = Number(v);
+        if (n >= 1_000_000) return '$' + (n / 1_000_000).toFixed(2) + 'M';
+        if (n >= 1_000) return '$' + (n / 1_000).toFixed(1) + 'k';
+        return '$' + n.toFixed(0);
+    };
+    const fmtPrice = (v) => {
+        if (v == null || isNaN(v) || v === 0) return '—';
+        const n = Number(v);
+        if (n < 1) return n.toFixed(4);
+        if (n < 100) return n.toFixed(2);
+        return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    };
+    const fmtTime = (iso) => {
+        const d = new Date(iso);
+        return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    };
+    const fmtAge = (iso) => {
+        const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+        if (seconds < 60) return seconds + 's';
+        if (seconds < 3600) return Math.floor(seconds / 60) + 'm';
+        return Math.floor(seconds / 3600) + 'h';
+    };
+    const exchangeShort = (e) => e === 'binance_futures' ? 'FUT' : 'SPOT';
+    const exchangeColor = (e) => e === 'binance_futures' ? 'text-orange-400' : 'text-cyan-400';
+
+    const severityStyle = (severity, type) => {
+        if (type === 10) return 'border-purple-500 bg-purple-950/60 text-purple-100';
+        if (type === 11) return 'border-indigo-500 bg-indigo-950/60 text-indigo-100';
+        if (type === 20) return 'border-green-500 bg-green-950/70 text-green-100';
+        if (type === 21) return 'border-red-500 bg-red-950/70 text-red-100';
+        switch (severity) {
+            case 4: return 'border-red-500 bg-red-950/60 text-red-100';
+            case 3: return 'border-amber-500 bg-amber-950/50 text-amber-100';
+            case 2: return 'border-yellow-700 bg-yellow-950/40 text-yellow-200';
+            default: return 'border-gray-700 bg-gray-900 text-gray-300';
+        }
+    };
+
+    const eventDirection = (event) => {
+        if (event.type === 20) return 'buy';
+        if (event.type === 21) return 'sell';
+        const t = event.title || '';
+        if (/coordinated buy/i.test(t)) return 'buy';
+        if (/coordinated sell/i.test(t)) return 'sell';
+        if (/\bbuying\b/i.test(t)) return 'buy';
+        if (/\bselling\b/i.test(t)) return 'sell';
+        if (/\bbuy\b/i.test(t)) return 'buy';
+        if (/\bsell\b/i.test(t)) return 'sell';
+        try {
+            const meta = JSON.parse(event.metadataJson || '{}');
+            if (meta.side === 'Buy') return 'buy';
+            if (meta.side === 'Sell') return 'sell';
+        } catch { }
+        return null;
+    };
+
+    const directionStripe = (dir) => {
+        if (dir === 'buy') return 'border-l-4 border-l-green-500';
+        if (dir === 'sell') return 'border-l-4 border-l-red-500';
+        return 'border-l-4 border-l-gray-600';
+    };
+
+    const directionBadge = (dir) => {
+        if (dir === 'buy') return '<span class="text-green-400 font-bold text-xs">↑ BUY</span>';
+        if (dir === 'sell') return '<span class="text-red-400 font-bold text-xs">↓ SELL</span>';
+        return '<span class="text-gray-500 font-bold text-xs">·</span>';
+    };
+
+    const typeLabel = (type) => {
+        const labels = { 1: 'WHALE', 2: 'VOL-SPIKE', 3: 'PRICE-ANOM', 10: 'TWAP', 11: 'COORD', 20: 'ACCUM', 21: 'DISTRIB' };
+        return labels[type] || 'EVENT';
+    };
+
+    let currentFilter = 'all';
+    let currentWindowHours = 1;
+	let currentAISymbol = 'BTCUSDT';
+    let aiLastFetchedKey = null;          // tracks which (symbol+window) combo we last loaded
+    let aiAutoLoad = false;                // false = wait for user click; true = analysis already loaded
+
+    function renderAIPlaceholder(reason = '') {
+        const symbolShort = currentAISymbol.replace('USDT', '');
+        const w = currentWindowHours;
+        const label = w === 1 ? '1h' : (w === 4 ? '4h' : '24h');
+        const intro = reason || 'AI analysis is on-demand to save API tokens';
+        document.getElementById('ai-container').innerHTML = `
+            <div class="text-center py-4">
+                <div class="text-purple-300 text-sm mb-3">${intro}</div>
+                <button id="ai-start-btn" class="px-5 py-2 bg-purple-700 hover:bg-purple-600 rounded text-white text-sm font-semibold transition-colors">
+                    🧠 Analyze ${symbolShort} (last ${label})
+                </button>
+                <div class="text-xs text-gray-500 mt-2">
+                    Each analysis costs ~$0.005 · cached 5 min
+                </div>
+            </div>`;
+    }
+
+    function updateWindowLabels() {
+        const w = currentWindowHours;
+        const label = w === 1 ? '1h' : (w === 4 ? '4h' : '24h');
+        document.getElementById('lbl-trades').textContent = `Trades / ${label}`;
+        document.getElementById('lbl-events').textContent = `Events / ${label}`;
+        document.getElementById('lbl-signals').textContent = `Smart-Money / ${label}`;
+        document.getElementById('lbl-pair-window').textContent = `(last ${label})`;
+        document.getElementById('netflow-window-lbl').textContent = `(last ${label})`;
+		document.getElementById('ai-window-lbl').textContent = `(last ${label})`;
+    }
+
+    async function loadStats() {
+        try {
+            const r = await fetch(`/api/stats?windowHours=${currentWindowHours}`);
+            const d = await r.json();
+            document.getElementById('stat-trades').textContent = d.tradesInWindow.toLocaleString();
+            document.getElementById('stat-events').textContent = d.eventsInWindow.toLocaleString();
+            document.getElementById('stat-events-10').textContent = d.eventsLast10min.toLocaleString();
+            document.getElementById('stat-signals').textContent = d.signalsInWindow.toLocaleString();
+            document.getElementById('server-time').textContent = 'UTC: ' + fmtTime(d.serverTime);
+        } catch (e) { console.error('stats', e); }
+    }
+async function loadAI(force = false) {
+        const container = document.getElementById('ai-container');
+        const key = `${currentAISymbol}:${currentWindowHours}`;
+
+        // Don't auto-trigger AI on refresh cycle — only when user clicks Analyze
+        if (!force && !aiAutoLoad) return;
+
+        // Skip refresh if we already have data for this symbol+window (cache is server-side)
+        if (!force && aiLastFetchedKey === key) return;
+        aiLastFetchedKey = key;
+
+        container.innerHTML = `
+            <div class="flex items-center gap-3 text-purple-300">
+                <div class="animate-spin rounded-full h-4 w-4 border-2 border-purple-400 border-t-transparent"></div>
+                <span class="text-sm">Analyzing order flow for ${currentAISymbol}...</span>
+            </div>`;
+
+        try {
+            const r = await fetch(`/api/ai-analysis?symbol=${currentAISymbol}&windowHours=${currentWindowHours}`);
+            if (!r.ok) {
+                container.innerHTML = `<div class="text-red-400 text-sm">AI unavailable: ${r.status} ${r.statusText}</div>`;
+                return;
+            }
+            const data = await r.json();
+            const ageSeconds = Math.floor((Date.now() - new Date(data.generatedAt).getTime()) / 1000);
+            const ageStr = ageSeconds < 60 ? `${ageSeconds}s` : `${Math.floor(ageSeconds / 60)}m`;
+
+            // Mark that analysis is loaded — auto-refresh stays off but cache key works
+            aiAutoLoad = true;
+
+            container.innerHTML = `
+                <div class="flex items-start justify-between mb-3 flex-wrap gap-2">
+                    <div>
+                        <div class="text-purple-300 text-sm font-bold">${data.symbol} · last ${data.windowHours}h analysis</div>
+                        <div class="text-xs text-gray-500 mt-0.5">
+                            Generated ${ageStr} ago · ${data.dataPoints.smartMoneySignals} smart-money signals · ${data.dataPoints.whale} whale events · ${data.dataPoints.coordinated} coord
+                        </div>
+                    </div>
+                    <div class="text-xs text-gray-600">
+                        ${data.tokensUsed.input + data.tokensUsed.output} tokens
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <div class="text-xs uppercase tracking-wider text-purple-400 font-bold mb-1">📊 Summary</div>
+                        <div class="text-sm text-gray-200 leading-relaxed">${escapeHtml(data.summary)}</div>
+                    </div>
+                    <div>
+                        <div class="text-xs uppercase tracking-wider text-purple-400 font-bold mb-1">🎯 Key Levels</div>
+                        <div class="text-sm text-gray-200 leading-relaxed whitespace-pre-line">${escapeHtml(data.keyLevels)}</div>
+                    </div>
+                    <div>
+                        <div class="text-xs uppercase tracking-wider text-purple-400 font-bold mb-1">💡 Interpretation</div>
+                        <div class="text-sm text-gray-200 leading-relaxed">${escapeHtml(data.interpretation)}</div>
+                    </div>
+                    <div>
+                        <div class="text-xs uppercase tracking-wider text-purple-400 font-bold mb-1">⚠️ Risks</div>
+                        <div class="text-sm text-gray-200 leading-relaxed whitespace-pre-line">${escapeHtml(data.risks)}</div>
+                    </div>
+                </div>
+            `;
+        } catch (e) {
+            console.error('ai', e);
+            container.innerHTML = `<div class="text-red-400 text-sm">Failed to load AI analysis</div>`;
+        }
+    }
+
+    function escapeHtml(s) {
+        if (!s) return '';
+        return s
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+    async function loadNetFlow() {
+        const container = document.getElementById('netflow-container');
+        try {
+            const r = await fetch(`/api/netflow?windowHours=${currentWindowHours}`);
+            const data = await r.json();
+            const rows = data.rows || [];
+            if (rows.length === 0) {
+                container.innerHTML = `<div class="text-gray-500 text-sm col-span-3">No data yet</div>`;
+                return;
+            }
+            const symbolOrder = { 'BTCUSDT': 0, 'ETHUSDT': 1, 'SOLUSDT': 2 };
+            const exOrder = { 'binance': 0, 'binance_futures': 1 };
+            rows.sort((a, b) => (symbolOrder[a.symbol] - symbolOrder[b.symbol]) * 10 + (exOrder[a.exchange] - exOrder[b.exchange]));
+
+            container.innerHTML = rows.map(r => {
+                const isBuyHeavy = r.netFlowPct > 2;
+                const isSellHeavy = r.netFlowPct < -2;
+                const accentColor = isBuyHeavy ? 'text-green-400' : isSellHeavy ? 'text-red-400' : 'text-gray-400';
+                const borderClass = isBuyHeavy ? 'border-green-800/50' : isSellHeavy ? 'border-red-800/50' : 'border-gray-800';
+                const bgClass = isBuyHeavy ? 'bg-green-950/20' : isSellHeavy ? 'bg-red-950/20' : 'bg-gray-900';
+                const arrow = isBuyHeavy ? '↑' : isSellHeavy ? '↓' : '·';
+                const sideLabel = isBuyHeavy ? 'NET BUY' : isSellHeavy ? 'NET SELL' : 'BALANCED';
+                const buyPct = r.totalVolume > 0 ? (r.buyVolume / r.totalVolume) * 100 : 50;
+
+                return `
+                    <div class="${bgClass} border ${borderClass} rounded-lg p-4">
+                        <div class="flex items-start justify-between mb-2">
+                            <div>
+                                <div class="${exchangeColor(r.exchange)} text-xs font-bold uppercase">${exchangeShort(r.exchange)}</div>
+                                <div class="text-lg font-bold">${r.symbol}</div>
+                            </div>
+                            <div class="${accentColor} text-xs font-bold">${arrow} ${sideLabel}</div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs mb-2">
+                            <div class="bg-gray-950 rounded px-2 py-1.5">
+                                <div class="text-green-400 font-bold">BUY</div>
+                                <div class="font-mono">${fmtUsd(r.buyVolume)}</div>
+                            </div>
+                            <div class="bg-gray-950 rounded px-2 py-1.5">
+                                <div class="text-red-400 font-bold">SELL</div>
+                                <div class="font-mono">${fmtUsd(r.sellVolume)}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between text-sm mb-1">
+                            <span class="text-gray-400">Net flow:</span>
+                            <span class="${accentColor} font-bold">${r.netFlow >= 0 ? '+' : ''}${fmtUsd(r.netFlow)}</span>
+                        </div>
+                        <div class="h-1.5 bg-gray-800 rounded-full overflow-hidden flex">
+                            <div class="bg-green-600" style="width: ${buyPct}%"></div>
+                            <div class="bg-red-600" style="width: ${100 - buyPct}%"></div>
+                        </div>
+                        <div class="text-xs text-gray-500 mt-1.5 text-right">
+                            ${r.netFlowPct >= 0 ? '+' : ''}${r.netFlowPct}% bias · ${r.tradeCount.toLocaleString()} trades
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (e) {
+            console.error('netflow', e);
+            container.innerHTML = `<div class="text-red-400 text-sm col-span-3">Failed to load</div>`;
+        }
+    }
+
+    async function loadPremium() {
+        const container = document.getElementById('premium-container');
+        try {
+            const r = await fetch('/api/market-state');
+            const data = await r.json();
+            if (data.length === 0) {
+                container.innerHTML = `<div class="text-gray-500 text-sm col-span-3">No data yet</div>`;
+                return;
+            }
+            container.innerHTML = data.map(p => {
+                const isSpotPremium = p.premiumUsd > 0;
+                const isNeutral = Math.abs(p.premiumPct) < 0.005;
+                const accent = isNeutral ? 'text-gray-400' : (isSpotPremium ? 'text-green-400' : 'text-red-400');
+                const borderClass = isNeutral ? 'border-gray-800' : (isSpotPremium ? 'border-green-800/60' : 'border-red-800/60');
+                const arrow = isSpotPremium ? '↑' : '↓';
+                const direction = isNeutral ? 'Neutral' : (isSpotPremium ? 'Spot premium' : 'Futures premium');
+                const interpretation = isNeutral
+                    ? 'No clear directional bias.'
+                    : (isSpotPremium
+                        ? 'Spot buyers more active. Real-money demand outweighs leveraged positioning.'
+                        : 'Futures bid stronger. Leveraged longs may signal speculative excess.');
+                return `
+                    <div class="bg-gray-900 border ${borderClass} rounded-lg p-4">
+                        <div class="flex items-start justify-between mb-3">
+                            <div>
+                                <div class="text-xs text-gray-500 uppercase tracking-wider">${p.symbol}</div>
+                                <div class="${accent} text-xs font-bold mt-0.5">${arrow} ${direction}</div>
+                            </div>
+                            <div class="${accent} text-2xl font-bold">${p.premiumPct >= 0 ? '+' : ''}${p.premiumPct.toFixed(3)}%</div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs mb-3">
+                            <div class="bg-gray-950 rounded px-2 py-1.5">
+                                <div class="text-cyan-400 font-bold">SPOT</div>
+                                <div class="font-mono">${fmtPrice(p.spotPrice)}</div>
+                            </div>
+                            <div class="bg-gray-950 rounded px-2 py-1.5">
+                                <div class="text-orange-400 font-bold">FUT</div>
+                                <div class="font-mono">${fmtPrice(p.futuresPrice)}</div>
+                            </div>
+                        </div>
+                        <div class="text-xs text-gray-400 leading-relaxed">${interpretation}</div>
+                    </div>
+                `;
+            }).join('');
+        } catch (e) {
+            console.error('premium', e);
+            container.innerHTML = `<div class="text-red-400 text-sm col-span-3">Failed to load</div>`;
+        }
+    }
+
+    async function loadSignals() {
+        const container = document.getElementById('signals-container');
+        try {
+            const r = await fetch('/api/events/signals?limit=10');
+            const signals = await r.json();
+            if (signals.length === 0) {
+                container.innerHTML = `<div class="text-gray-500 text-sm bg-gray-900 border border-gray-800 rounded-lg p-3 text-center">
+                    No active signals · waiting for accumulation/distribution patterns</div>`;
+                return;
+            }
+            const showAll = container.dataset.expanded === 'true';
+            const visibleSignals = showAll ? signals : signals.slice(0, 3);
+            const renderedCards = visibleSignals.map(s => {
+                const meta = JSON.parse(s.metadataJson);
+                const isAcc = s.type === 20;
+                const colorClass = isAcc ? 'border-green-700 bg-green-950/40' : 'border-red-700 bg-red-950/40';
+                const accentColor = isAcc ? 'text-green-400' : 'text-red-400';
+                const arrow = isAcc ? '↑' : '↓';
+                const action = isAcc ? 'accumulated' : 'distributed';
+                return `
+                    <div class="${colorClass} border-2 rounded-lg p-4">
+                        <div class="flex items-start justify-between mb-2">
+                            <div>
+                                <div class="${accentColor} text-xs font-bold uppercase tracking-wider mb-1">
+                                    ${arrow} ${isAcc ? 'ACCUMULATION' : 'DISTRIBUTION'}
+                                    <span class="${exchangeColor(s.exchange)} ml-2">${exchangeShort(s.exchange)}</span>
+                                    <span class="text-gray-300 ml-2">${s.symbol}</span>
+                                </div>
+                                <div class="text-lg font-bold">${fmtUsd(s.notionalUsd)} ${action} near ${fmtPrice(s.price)}</div>
+                            </div>
+                            <div class="text-xs text-gray-400 whitespace-nowrap ml-3">${fmtAge(s.detectedAt)} ago</div>
+                        </div>
+                        <div class="text-sm text-gray-300 leading-relaxed">${meta.explanation || ''}</div>
+                        ${meta.target_min && meta.target_max ? `
+                            <div class="mt-3 pt-3 border-t border-gray-800 flex items-center gap-4 text-xs flex-wrap">
+                                <span class="${accentColor} font-semibold">Target zone:</span>
+                                <span>${fmtPrice(meta.target_min)} → ${fmtPrice(meta.target_max)}</span>
+                                <span class="text-gray-500">|</span>
+                                <span class="text-gray-400">Bias: ${(meta.buy_bias_ratio || meta.sell_bias_ratio || 0).toFixed(1)}x</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            const hiddenCount = signals.length - 3;
+            const toggleBtn = signals.length > 3
+                ? `<button id="signals-toggle" class="w-full mt-2 py-2 text-sm text-gray-400 hover:text-gray-200 bg-gray-900 hover:bg-gray-800 border border-gray-800 rounded-lg transition-colors">
+                       ${showAll ? `▲ Show fewer (collapse)` : `▼ Show all signals (+${hiddenCount} more)`}
+                   </button>`
+                : '';
+
+            container.innerHTML = renderedCards + toggleBtn;
+
+            const btn = document.getElementById('signals-toggle');
+            if (btn) {
+                btn.addEventListener('click', () => {
+                    container.dataset.expanded = container.dataset.expanded === 'true' ? 'false' : 'true';
+                    loadSignals();
+                });
+            }
+        } catch (e) {
+            console.error('signals', e);
+            container.innerHTML = `<div class="text-red-400 text-sm">Failed to load</div>`;
+        }
+    }
+
+    async function loadSummary() {
+        const priorityContainer = document.getElementById('priority-pairs');
+        const secondaryContainer = document.getElementById('secondary-pairs');
+        const secondaryCount = document.getElementById('secondary-count');
+        const PRIORITY_SYMBOLS = new Set(['BTCUSDT', 'ETHUSDT', 'SOLUSDT']);
+        try {
+            const r = await fetch(`/api/summary?windowHours=${currentWindowHours}`);
+            const data = await r.json();
+            const pairs = data.pairs || [];
+            if (pairs.length === 0) {
+                priorityContainer.innerHTML = `<div class="text-gray-500 text-sm col-span-3">No data yet</div>`;
+                return;
+            }
+            const priority = pairs.filter(p => PRIORITY_SYMBOLS.has(p.symbol));
+            const secondary = pairs.filter(p => !PRIORITY_SYMBOLS.has(p.symbol));
+            priority.sort((a, b) => {
+                const symbolOrder = { 'BTCUSDT': 0, 'ETHUSDT': 1, 'SOLUSDT': 2 };
+                const exOrder = { 'binance': 0, 'binance_futures': 1 };
+                return (symbolOrder[a.symbol] - symbolOrder[b.symbol]) * 10 + (exOrder[a.exchange] - exOrder[b.exchange]);
+            });
+            priorityContainer.innerHTML = priority.map(p => renderPriorityCard(p)).join('') ||
+                `<div class="text-gray-500 text-sm col-span-3">No priority pair data yet</div>`;
+            secondaryContainer.innerHTML = secondary.map(p => renderCompactRow(p)).join('');
+            secondaryCount.textContent = secondary.length > 0 ? `(${secondary.length})` : '';
+        } catch (e) {
+            console.error('summary', e);
+            priorityContainer.innerHTML = `<div class="text-red-400 text-sm col-span-3">Failed to load</div>`;
+        }
+    }
+
+    function renderPriorityCard(p) {
+        const buyPct = p.buyPct;
+        const isBuy = buyPct > 52;
+        const isSell = buyPct < 48;
+        const sentiment = isBuy ? 'text-green-400' : isSell ? 'text-red-400' : 'text-gray-400';
+        const sentimentBg = isBuy ? 'border-green-800/50' : isSell ? 'border-red-800/50' : 'border-gray-800';
+        return `
+            <div class="bg-gray-900 border ${sentimentBg} rounded-lg p-4">
+                <div class="flex items-start justify-between mb-2">
+                    <div>
+                        <div class="${exchangeColor(p.exchange)} text-xs font-bold uppercase">${exchangeShort(p.exchange)}</div>
+                        <div class="text-lg font-bold">${p.symbol}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-base font-mono">${fmtPrice(p.lastPrice)}</div>
+                        <div class="${sentiment} text-sm font-bold">${buyPct.toFixed(1)}% buy</div>
+                    </div>
+                </div>
+                <div class="h-2 bg-gray-800 rounded-full overflow-hidden flex">
+                    <div class="bg-green-600" style="width: ${buyPct}%"></div>
+                    <div class="bg-red-600" style="width: ${100 - buyPct}%"></div>
+                </div>
+                <div class="text-xs text-gray-500 mt-2">${p.tradeCount.toLocaleString()} trades · ${fmtUsd(p.totalVolume)}</div>
+            </div>
+        `;
+    }
+
+    function renderCompactRow(p) {
+        const buyPct = p.buyPct;
+        const sentiment = buyPct > 52 ? 'text-green-400' : buyPct < 48 ? 'text-red-400' : 'text-gray-400';
+        return `
+            <div class="flex items-center justify-between text-sm bg-gray-950 border border-gray-800 rounded px-3 py-1.5">
+                <div class="flex items-center gap-2">
+                    <span class="${exchangeColor(p.exchange)} text-xs font-bold">${exchangeShort(p.exchange)}</span>
+                    <span class="font-semibold">${p.symbol}</span>
+                </div>
+                <div class="flex items-center gap-3 text-xs">
+                    <span class="font-mono text-gray-300">${fmtPrice(p.lastPrice)}</span>
+                    <span class="${sentiment} font-semibold w-14 text-right">${buyPct.toFixed(1)}%</span>
+                </div>
+            </div>
+        `;
+    }
+
+    async function loadEvents() {
+        const container = document.getElementById('events-container');
+        try {
+            let url;
+            if (currentFilter === 'meta') url = '/api/events/recent?limit=80&minSeverity=4&minNotional=999999999';
+            else if (currentFilter === 'critical') url = '/api/events/recent?limit=80&minSeverity=4&minNotional=50000';
+            else url = '/api/events/recent?limit=80&minSeverity=3&minNotional=30000';
+
+            const r = await fetch(url);
+            let events = await r.json();
+            if (events.length === 0) {
+                container.innerHTML = `<div class="text-gray-500 text-sm p-4 text-center">No events match this filter — market is quiet</div>`;
+                return;
+            }
+            container.innerHTML = events.map(e => {
+                const styleClass = severityStyle(e.severity, e.type);
+                const tLabel = typeLabel(e.type);
+                const isMeta = [10, 11, 20, 21].includes(e.type);
+                const dir = eventDirection(e);
+                const stripe = directionStripe(dir);
+                const badge = directionBadge(dir);
+                return `
+                    <div class="text-sm border ${styleClass} ${stripe} rounded-r px-3 py-2 flex items-center justify-between gap-3 ${isMeta ? 'meta-glow' : ''}">
+                        <div class="flex items-center gap-3 flex-1 min-w-0">
+                            <span class="text-xs font-mono opacity-60 whitespace-nowrap">${fmtTime(e.detectedAt)}</span>
+                            <span class="whitespace-nowrap min-w-[58px]">${badge}</span>
+                            <span class="text-xs font-bold uppercase tracking-wider whitespace-nowrap min-w-[68px]">${tLabel}</span>
+                            <span class="${isMeta ? 'font-bold' : 'font-medium'} truncate">${e.title}</span>
+                        </div>
+                        <div class="text-xs opacity-70 whitespace-nowrap">${fmtAge(e.detectedAt)}</div>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            console.error('events', err);
+            container.innerHTML = `<div class="text-red-400 text-sm">Failed to load</div>`;
+        }
+    }
+// AI symbol buttons (BTC/ETH/SOL)
+    document.querySelectorAll('.ai-symbol-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentAISymbol = btn.dataset.aiSymbol;
+            document.querySelectorAll('.ai-symbol-btn').forEach(b => {
+                b.classList.remove('bg-purple-700', 'text-white');
+                b.classList.add('bg-gray-800', 'text-gray-300');
+            });
+            btn.classList.add('bg-purple-700', 'text-white');
+            btn.classList.remove('bg-gray-800', 'text-gray-300');
+            // Don't auto-fetch — show placeholder for the new symbol
+            aiLastFetchedKey = null;
+            aiAutoLoad = false;
+            renderAIPlaceholder(`Click below to analyze ${currentAISymbol.replace('USDT', '')}`);
+        });
+    });
+    const defaultAIBtn = document.querySelector('[data-ai-symbol="BTCUSDT"]');
+    defaultAIBtn.classList.add('bg-purple-700', 'text-white');
+    defaultAIBtn.classList.remove('bg-gray-800', 'text-gray-300');
+
+    // Manual "Analyze" button — uses event delegation since the button is re-rendered
+    document.getElementById('ai-container').addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'ai-start-btn') {
+            aiAutoLoad = true;
+            loadAI(true);
+        }
+    });
+
+    // AI manual refresh button (force re-fetch even if cache key matches)
+    document.getElementById('ai-refresh-btn').addEventListener('click', () => {
+        aiLastFetchedKey = null;
+        aiAutoLoad = true;
+        loadAI(true);
+    });
+    document.querySelectorAll('.window-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentWindowHours = parseInt(btn.dataset.window);
+            document.querySelectorAll('.window-btn').forEach(b => {
+                b.classList.remove('bg-blue-700', 'text-white');
+                b.classList.add('bg-gray-800', 'text-gray-300');
+            });
+            btn.classList.add('bg-blue-700', 'text-white');
+            btn.classList.remove('bg-gray-800', 'text-gray-300');
+            updateWindowLabels();
+            // Window changed — reset AI: show placeholder for new period
+            aiLastFetchedKey = null;
+            aiAutoLoad = false;
+            renderAIPlaceholder('Window changed — click below for new analysis');
+            refresh();
+        });
+    });
+    const defaultWindowBtn = document.querySelector('[data-window="1"]');
+    defaultWindowBtn.classList.add('bg-blue-700', 'text-white');
+    defaultWindowBtn.classList.remove('bg-gray-800', 'text-gray-300');
+    updateWindowLabels();
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentFilter = btn.dataset.filter;
+            document.querySelectorAll('.filter-btn').forEach(b => {
+                b.classList.remove('bg-blue-700', 'text-white');
+                b.classList.add('bg-gray-800', 'text-gray-300');
+            });
+            btn.classList.add('bg-blue-700', 'text-white');
+            btn.classList.remove('bg-gray-800', 'text-gray-300');
+            loadEvents();
+        });
+    });
+    const defaultFilterBtn = document.querySelector('[data-filter="all"]');
+    defaultFilterBtn.classList.add('bg-blue-700', 'text-white');
+    defaultFilterBtn.classList.remove('bg-gray-800', 'text-gray-300');
+
+    async function refresh() {
+        await Promise.all([loadStats(), loadNetFlow(), loadPremium(), loadSignals(), loadSummary(), loadEvents(), loadAI()]);
+    }
+    refresh();
+    setInterval(refresh, 5000);
+</script>
+
+</body>
+</html>

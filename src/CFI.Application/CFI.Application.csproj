@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\CFI.Domain\CFI.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Anthropic.SDK" Version="5.10.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+<ItemGroup>
+    <EmbeddedResource Include="Resources\luxalgo-reference.md" />
+    <!-- v4.0: промпты как текстовые файлы. Wildcard — чтобы новый .md
+         подхватывался без правки csproj. -->
+    <EmbeddedResource Include="Resources\Prompts\*.md" />
+  </ItemGroup>
+</Project>
