@@ -1,0 +1,17 @@
+name: tmp
+on: { push: { branches: ['tmp/migration'] } }
+permissions: { contents: write }
+jobs:
+  gen:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    env: { ConnectionStrings__Postgres: "Host=localhost;Database=cfi;Username=cfi;Password=x" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: dotnet tool install dotnet-ef --version 8.0.10 --tool-path ./.ef
+      - run: dotnet build -c Debug 2>&1 | tee build.txt | tail -60; ./.ef/dotnet-ef migrations add AddRemainingTables --project src/CFI.Workers 2>&1 | tee ef.txt | tail -40
+      - run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add src/CFI.Workers/Migrations build.txt ef.txt; git commit -m gen; git push
