@@ -1,0 +1,22 @@
+  Determining projects to restore...
+  Restored /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Workers/CFI.Workers.csproj (in 5.62 sec).
+  Restored /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Infrastructure/CFI.Infrastructure.csproj (in 7 ms).
+  Restored /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Domain/CFI.Domain.csproj (in 1 ms).
+  Restored /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Application/CFI.Application.csproj (in 2 ms).
+  Restored /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Api/CFI.Api.csproj (in 8 ms).
+  Restored /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/tests/CFI.Application.Tests/CFI.Application.Tests.csproj (in 5.91 sec).
+  CFI.Domain -> /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Domain/bin/Debug/net8.0/CFI.Domain.dll
+/home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Application/Services/LuxAlgoReferenceLoader.cs(31,45): warning CS8604: Possible null reference argument for parameter 'stream' in 'StreamReader.StreamReader(Stream stream)'. [/home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Application/CFI.Application.csproj]
+  CFI.Application -> /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Application/bin/Debug/net8.0/CFI.Application.dll
+  CFI.Infrastructure -> /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Infrastructure/bin/Debug/net8.0/CFI.Infrastructure.dll
+  CFI.Application.Tests -> /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/tests/CFI.Application.Tests/bin/Debug/net8.0/CFI.Application.Tests.dll
+  CFI.Workers -> /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Workers/bin/Debug/net8.0/CFI.Workers.dll
+  CFI.Api -> /home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Api/bin/Debug/net8.0/CFI.Api.dll
+
+Build succeeded.
+
+/home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Application/Services/LuxAlgoReferenceLoader.cs(31,45): warning CS8604: Possible null reference argument for parameter 'stream' in 'StreamReader.StreamReader(Stream stream)'. [/home/runner/work/CryptoFlowIntelligence/CryptoFlowIntelligence/src/CFI.Application/CFI.Application.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:26.53

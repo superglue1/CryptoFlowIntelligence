@@ -22,6 +22,116 @@ namespace CFI.Workers.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CFI.Domain.Entities.HourlySummary", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("BuyVolumeUsd")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<DateTime>("CalculatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("Exchange")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("HourBucket")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<decimal>("LastPrice")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<decimal>("MaxPrice")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<decimal>("MinPrice")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<decimal>("NetFlowUsd")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<decimal>("SellVolumeUsd")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("TradeCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Symbol", "HourBucket")
+                        .HasDatabaseName("ix_hourly_summaries_symbol_bucket");
+
+                    b.HasIndex("HourBucket", "Exchange", "Symbol")
+                        .IsUnique()
+                        .HasDatabaseName("ux_hourly_summaries_bucket_exchange_symbol");
+
+                    b.ToTable("hourly_summaries", (string)null);
+                });
+
+            modelBuilder.Entity("CFI.Domain.Entities.ImbalanceZone", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<decimal>("High")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime>("LastEventAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Low")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime?>("MitigatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("TestCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Tf")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Symbol", "Tf", "State");
+
+                    b.ToTable("imbalances", (string)null);
+                });
+
             modelBuilder.Entity("CFI.Domain.Entities.LuxAlgoSignal", b =>
                 {
                     b.Property<long>("Id")
@@ -141,6 +251,66 @@ namespace CFI.Workers.Migrations
                     b.ToTable("events", (string)null);
                 });
 
+            modelBuilder.Entity("CFI.Domain.Entities.OrderBlock", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<decimal>("High")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<int>("HoursInside")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("LastEventAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<decimal>("Low")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<DateTime?>("MitigatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<long?>("SourceSignalId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("TestCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Tf")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Symbol", "Tf", "State", "CreatedAt")
+                        .HasDatabaseName("ix_order_blocks_lookup");
+
+                    b.ToTable("order_blocks", (string)null);
+                });
+
             modelBuilder.Entity("CFI.Domain.Entities.PairThresholds", b =>
                 {
                     b.Property<long>("Id")
@@ -240,6 +410,170 @@ namespace CFI.Workers.Migrations
                         .HasDatabaseName("ix_trades_symbol_executed_at");
 
                     b.ToTable("trades", (string)null);
+                });
+
+            modelBuilder.Entity("CFI.Domain.Entities.TradeRecommendation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CacheCreationTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CacheReadTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("ContextJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Direction")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<decimal?>("Entry")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<decimal?>("ExitPrice")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<string>("Grade")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)");
+
+                    b.Property<bool>("HasBeenReEvaluated")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("InputTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("InvalidationRulesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("IsReEvaluation")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("MaxAdversePrice")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<decimal?>("MaxFavorablePrice")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<int>("OutputTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("ParentTradeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("PercentClosed")
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal?>("PnlR")
+                        .HasColumnType("numeric(10,4)");
+
+                    b.Property<string>("PromptVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("PullbackState")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("PullbackTouchedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("PullbackZoneHigh")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("PullbackZoneLow")
+                        .HasColumnType("numeric");
+
+                    b.Property<int?>("ReEvaluationScore")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reasoning")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<decimal?>("StopLoss")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<string>("StrategyMode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("TimeStopHours")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Tp1")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<DateTime?>("Tp1HitAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<decimal?>("Tp2")
+                        .HasColumnType("numeric(38,18)");
+
+                    b.Property<string>("TrailRule")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("TriggerEventType")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<long>("TriggerSignalId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TriggerTf")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentTradeId")
+                        .HasDatabaseName("ix_trade_recommendations_parent");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_trade_recommendations_status");
+
+                    b.HasIndex("TriggerSignalId")
+                        .HasDatabaseName("ix_trade_recommendations_trigger");
+
+                    b.HasIndex("StrategyMode", "CreatedAt")
+                        .HasDatabaseName("ix_trade_recommendations_strategy_created");
+
+                    b.HasIndex("StrategyMode", "HasBeenReEvaluated", "Decision")
+                        .HasDatabaseName("ix_trade_recommendations_reentry_watch");
+
+                    b.ToTable("trade_recommendations", (string)null);
                 });
 #pragma warning restore 612, 618
         }
