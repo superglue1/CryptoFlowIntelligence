@@ -1,5 +1,7 @@
 # CryptoFlowIntelligence (CFI)
 
+[![CI](https://github.com/superglue1/CryptoFlowIntelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/superglue1/CryptoFlowIntelligence/actions/workflows/ci.yml)
+
 Real-time backend that receives market signals over webhooks, keeps market state in PostgreSQL, builds a structured context for each signal and asks an LLM (Claude) for a decision. A separate worker then tracks the result.
 
 This is my personal project. The public version contains the engineering part only: production prompts, scoring weights and trading rules are replaced with neutral demo values.
